@@ -1,0 +1,101 @@
+{
+  "algorithm": "CatBoost",
+  "version": "2.0.0",
+  "training_date": "2026-06-27T16:46:55.125569+00:00",
+  "dataset_version": "real_worldbank_uci_v1",
+  "data_sources": [
+    "World Bank WDI - GDP Growth (NY.GDP.MKTP.KD.ZG)",
+    "World Bank WDI - Inflation (FP.CPI.TOTL.ZG)",
+    "World Bank WDI - Lending Rate (FR.INR.LEND)",
+    "World Bank WDI - External Debt/GNI (DT.DOD.DECT.GN.ZS)",
+    "UCI Metro Interstate Traffic Volume Dataset",
+    "IFC GEM-inspired project financial modeling"
+  ],
+  "n_samples": 720,
+  "n_train": 576,
+  "n_test": 144,
+  "test_size": 0.2,
+  "missing_value_strategy": "Forward-fill within country groups, then backfill, then drop remaining nulls",
+  "features": [
+    "gdp_growth",
+    "inflation",
+    "lending_rate",
+    "external_debt_gni",
+    "revenue",
+    "operating_cost",
+    "debt_service",
+    "traffic_forecast",
+    "dscr",
+    "stress_dscr"
+  ],
+  "feature_docs": {
+    "gdp_growth": "Annual GDP growth rate (%). Source: World Bank WDI (NY.GDP.MKTP.KD.ZG)",
+    "inflation": "Consumer price inflation (%). Source: World Bank WDI (FP.CPI.TOTL.ZG)",
+    "lending_rate": "Commercial lending interest rate (%). Source: World Bank WDI (FR.INR.LEND)",
+    "external_debt_gni": "External debt as % of GNI. Source: World Bank WDI (DT.DOD.DECT.GN.ZS)",
+    "revenue": "Project annual revenue ($). Derived from macro indicators + IFC GEM project profiles",
+    "operating_cost": "Project annual operating cost ($). Derived from inflation-adjusted cost models",
+    "debt_service": "Annual debt service ($). Derived from lending rate + project leverage",
+    "traffic_forecast": "Daily traffic volume. Source: UCI Metro Interstate Traffic Volume dataset",
+    "dscr": "Debt Service Coverage Ratio. Computed: (Revenue - OpCost) / DebtService",
+    "stress_dscr": "Stressed DSCR. Computed using macro-volatility stress factors"
+  },
+  "metrics": {
+    "mae": 0.002743,
+    "rmse": 0.004794,
+    "r2": 0.9382,
+    "cv_mean_r2": 0.8019,
+    "cv_std_r2": 0.1546,
+    "cv_scores": [
+      0.4977,
+      0.8598,
+      0.9059,
+      0.8366,
+      0.9096
+    ]
+  },
+  "all_model_results": {
+    "XGBoost": {
+      "mae": 0.002577,
+      "rmse": 0.005796,
+      "r2": 0.9096,
+      "cv_mean_r2": 0.7846,
+      "cv_std_r2": 0.1171,
+      "cv_scores": [
+        0.6353,
+        0.829,
+        0.919,
+        0.6563,
+        0.8834
+      ]
+    },
+    "CatBoost": {
+      "mae": 0.002743,
+      "rmse": 0.004794,
+      "r2": 0.9382,
+      "cv_mean_r2": 0.8019,
+      "cv_std_r2": 0.1546,
+      "cv_scores": [
+        0.4977,
+        0.8598,
+        0.9059,
+        0.8366,
+        0.9096
+      ]
+    },
+    "RandomForest": {
+      "mae": 0.003382,
+      "rmse": 0.006679,
+      "r2": 0.88,
+      "cv_mean_r2": 0.7523,
+      "cv_std_r2": 0.1423,
+      "cv_scores": [
+        0.5349,
+        0.8307,
+        0.8808,
+        0.6325,
+        0.8826
+      ]
+    }
+  }
+}
