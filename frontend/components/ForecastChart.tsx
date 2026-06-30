@@ -42,28 +42,40 @@ export default function ForecastChart({
   isLoading = false,
   error = null,
 }: Props) {
-  const chartData = data.map((entry) => ({
-    ...entry,
-    label: formatDate(entry.ds),
-    value: Number(entry.yhat) || 0,
-  }));
+  const chartData = data
+    .filter((entry) => entry && entry.ds && entry.yhat != null)
+    .map((entry) => ({
+      ds: entry.ds,
+      label: formatDate(entry.ds),
+      value: Number(entry.yhat),
+    }));
 
   return (
     <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle>Traffic Forecast</CardTitle>
-        <CardDescription>Monthly traffic outlook with trend smoothing and compact value formatting.</CardDescription>
+        <CardDescription>
+          {chartData.length > 0
+            ? `${chartData.length}-day Prophet model traffic forecast.`
+            : "30-day traffic forecast from trained Prophet model."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className="h-[320px] animate-pulse rounded-2xl border border-zinc-800 bg-white/[0.03]" />
+          <div className="flex h-[320px] items-center justify-center animate-pulse rounded-2xl border border-zinc-800 bg-white/[0.03]">
+            <span className="text-sm text-zinc-500">Loading forecast from Prophet model...</span>
+          </div>
         ) : error ? (
-          <div className="flex h-[320px] items-center justify-center rounded-2xl border border-rose-500/20 bg-rose-500/10 px-6 text-center text-sm text-rose-100">
-            {error}
+          <div className="flex h-[320px] flex-col items-center justify-center gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/5 px-6 text-center">
+            <svg className="h-8 w-8 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <span className="text-sm font-medium text-rose-200">Forecast Error</span>
+            <span className="max-w-md text-xs text-rose-300/80">{error}</span>
           </div>
         ) : chartData.length === 0 ? (
           <div className="flex h-[320px] items-center justify-center rounded-2xl border border-dashed border-zinc-800 bg-white/[0.02] px-6 text-center text-sm text-zinc-400">
-            No forecast data available yet.
+            No forecast data available. Ensure the Prophet model is trained and the backend is running.
           </div>
         ) : (
           <div className="h-[320px]">
@@ -96,7 +108,7 @@ export default function ForecastChart({
                     borderRadius: "16px",
                   }}
                   labelStyle={{ color: "#e4e4e7", fontWeight: 600 }}
-                  formatter={(value: unknown) => [formatValue(Number(value) || 0), "Traffic"]}
+                  formatter={(value: unknown) => [formatValue(Number(value) || 0), "Traffic Volume"]}
                 />
                 <Line
                   type="monotone"

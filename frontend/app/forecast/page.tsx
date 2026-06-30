@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import DashboardShell from "@/components/DashboardShell";
 import {
-  forecastSeries,
   revenueProjectionSeries,
   riskDistribution,
   ForecastPoint,
@@ -24,32 +23,87 @@ const RiskDistributionChart = dynamic(
 );
 
 export default function ForecastPage() {
-  const [data, setData] = useState<ForecastPoint[]>(forecastSeries);
+  const [data, setData] = useState<ForecastPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    async function load() {
+
+    async function loadForecast() {
+      setLoading(true);
+      setError(null);
+
       try {
-        setLoading(true);
         const response = await api.get("/forecast");
+
         if (!mounted) return;
-        setData(
-          Array.isArray(response.data?.forecast)
-            ? response.data.forecast.map((item: ForecastPoint) => ({
-                ds: item.ds,
-                yhat: Number(item.yhat) || 0,
-              }))
-            : forecastSeries
+
+        const payload = response.data;
+
+        // Validate response format
+        if (!payload || !Array.isArray(payload.forecast)) {
+          throw new Error(
+            `Unexpected response format: expected { forecast: [...] }, got: ${JSON.stringify(payload).slice(0, 200)}`
+          );
+        }
+
+        if (payload.forecast.length === 0) {
+          throw new Error("Backend returned empty forecast array. Model may not be trained.");
+        }
+
+        // Validate first item has required fields
+        const firstItem = payload.forecast[0];
+        if (!firstItem.ds || firstItem.yhat == null) {
+          throw new Error(
+            `Invalid forecast item format: expected { ds, yhat }, got: ${JSON.stringify(firstItem)}`
+          );
+        }
+
+        const points: ForecastPoint[] = payload.forecast.map(
+          (item: { ds: string; yhat: number }) => ({
+            ds: item.ds,
+            yhat: Number(item.yhat),
+          })
         );
-      } catch {
-        if (mounted) setError("Forecast data could not be loaded from the API.");
+
+        setData(points);
+      } catch (err: unknown) {
+        if (!mounted) return;
+
+        let message: string;
+
+        if (err && typeof err === "object" && "response" in err) {
+          // Axios error with response from backend
+          const axiosErr = err as { response: { status: number; data?: { detail?: string } }; message: string };
+          const status = axiosErr.response.status;
+          const detail = axiosErr.response.data?.detail || axiosErr.message;
+          message = `HTTP ${status}: ${detail}`;
+        } else if (err && typeof err === "object" && "code" in err) {
+          // Axios network/timeout error
+          const axiosErr = err as { code: string; message: string };
+          if (axiosErr.code === "ERR_NETWORK" || axiosErr.code === "ECONNREFUSED") {
+            message = "Cannot reach backend server. Ensure the API is running on http://localhost:8000";
+          } else if (axiosErr.code === "ECONNABORTED") {
+            message = "Request timed out. Backend took too long to respond.";
+          } else {
+            message = axiosErr.message;
+          }
+        } else if (err instanceof Error) {
+          message = err.message;
+        } else {
+          message = "Unknown error loading forecast data.";
+        }
+
+        console.error("[Forecast] Error:", message, err);
+        setError(message);
       } finally {
         if (mounted) setLoading(false);
       }
     }
-    load();
+
+    loadForecast();
+
     return () => {
       mounted = false;
     };
@@ -58,7 +112,7 @@ export default function ForecastPage() {
   return (
     <DashboardShell
       title="Traffic Forecast"
-      subtitle="Forecasting and portfolio signals"
+      subtitle="Prophet model 30-day traffic predictions"
     >
       <div className="grid gap-6">
         <ForecastChart data={data} isLoading={loading} error={error} />

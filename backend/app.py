@@ -116,10 +116,17 @@ def revenue():
 
 @app.get("/forecast")
 def forecast():
+    """Return 30-day traffic forecast from the trained Prophet model."""
     try:
-        return {"forecast": forecast_traffic(30)}
+        data = forecast_traffic(30)
+        logger.info("GET /forecast returning %d data points", len(data))
+        return {"forecast": data}
+    except FileNotFoundError as e:
+        logger.error("GET /forecast — model not found: %s", e)
+        raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error("GET /forecast failed: %s", e)
+        raise HTTPException(status_code=500, detail=f"Forecast generation failed: {e}")
 
 
 @app.get("/portfolio")
